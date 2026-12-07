@@ -83,7 +83,6 @@ jobs:
       - name: Install Theos + iOS SDKs
         run: |
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
-          ls "$HOME/theos"
           git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
           mkdir -p "$HOME/theos/sdks"
           cp -R /tmp/sdks/*.sdk "$HOME/theos/sdks/"
@@ -91,14 +90,29 @@ jobs:
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
           ls "$HOME/theos/sdks"
 
+      - name: ldid
+        run: |
+          set -euo pipefail
+          brew install ldid 2>/dev/null || true
+          if ! command -v ldid >/dev/null 2>&1; then
+            echo "brew formula missing, building ldid from source"
+            brew install libplist pkg-config >/dev/null 2>&1 || true
+            git clone --depth 1 --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
+            ( cd /tmp/ldid && make -j"$(sysctl -n hw.ncpu)" CXXFLAGS="-O2 -std=c++17" )
+            sudo install -m 0755 /tmp/ldid/ldid /usr/local/bin/ldid
+          fi
+          ldid -v | head -3
+
       - name: Build rootful + rootless
         run: |
+          set -euo pipefail
           mkdir -p dist
           make clean package FINALPACKAGE=1
           cp packages/*.deb dist/WeChatSpy-rootful.deb
           make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           cp packages/*.deb dist/WeChatSpy-rootless.deb
           ls -lh dist/
+          dpkg-deb -I dist/WeChatSpy-rootful.deb 2>/dev/null | head -20 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -108,9 +122,13 @@ jobs:
           if-no-files-found: warn
 
   # ---------------------------------------------------------------- theos tweak (linux)
-  # a deb does not need Xcode, so this runs on the free Linux runner.
+  # a deb does not need Xcode, so it *should* run on the free Linux runner — but Theos
+  # looks for a cross toolchain at $THEOS/toolchain/linux/iphone and Ubuntu's clang is
+  # not wired that way. Kept as opt-in (workflow_dispatch + label "linux") until a
+  # toolchain tarball is pinned. Default path is the macOS job above.
   tweak-linux:
-    name: theos tweak (.deb) — linux
+    name: theos tweak (.deb) — linux (opt-in)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -128,41 +146,41 @@ jobs:
 
       - name: ldid from source
         run: |
+          set -euo pipefail
           git clone --depth 1 --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
           cd /tmp/ldid
           make -j"$(nproc)" CXXFLAGS="-O2 -std=c++17"
           sudo install -m 0755 ldid /usr/local/bin/ldid
           ldid -v || true
 
-      - name: Theos + iOS SDKs
+      - name: Theos + iOS SDKs + toolchain shim
         run: |
+          set -euo pipefail
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
           git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
           mkdir -p "$HOME/theos/sdks"
           cp -R /tmp/sdks/*.sdk "$HOME/theos/sdks/"
+          # wire the distro toolchain into the path Theos expects
+          TC="$HOME/theos/toolchain/linux/iphone/bin"
+          mkdir -p "$TC"
+          ln -sf "$(command -v clang)" "$TC/clang"
+          ln -sf "$(command -v clang++)" "$TC/clang++" || true
+          ln -sf "$(command -v ld64.lld)" "$TC/ld64" || true
+          ln -sf "$(command -v ld64.lld)" "$TC/ld64.lld" || true
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "THEOS_MAKE_PATH=$HOME/theos/makefiles" >> "$GITHUB_ENV"
-          ls "$HOME/theos/sdks"
-
-      - name: Probe toolchain
-        run: |
-          clang --version
-          ls -l /usr/bin/*lld* || true
-          ld64.lld --version || true
+          ls -l "$TC"
 
       - name: Build package
         run: |
+          set -euo pipefail
           mkdir -p dist
-          make clean package FINALPACKAGE=1 2>&1 | tail -80
-          ls -lh packages/ || true
-          for f in packages/*.deb; do [ -f "$f" ] && cp "$f" "dist/WeChatSpy-linux-$(basename "$f")"; done
-          ls -lh dist/ || true
+          make clean package FINALPACKAGE=1 2>&1 | tail -60
+          for f in packages/*.deb; do [ -f "$f" ] && cp "$f" "dist/"; done
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: WeChatSpy-deb-linux
-          path: |
-            theos-tweak/dist/*.deb
-            theos-tweak/packages/*.deb
+          path: theos-tweak/dist/*.deb
           if-no-files-found: warn
