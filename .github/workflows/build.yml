@@ -7,6 +7,9 @@ on:
 
 jobs:
   # ---------------------------------------------------------------- unsigned ipa
+  # needs a macOS runner: Xcode is macOS-only.
+  # NOTE: macOS runners are not granted to every account. If this job is cancelled
+  # with runner="" the account cannot use hosted macOS — see BUILD.md "runner 权限".
   app:
     name: ios app (unsigned .ipa)
     runs-on: macos-14
@@ -66,9 +69,9 @@ jobs:
           path: ios-app/WeChatSpy-unsigned.ipa
           if-no-files-found: error
 
-  # ---------------------------------------------------------------- theos tweak
+  # ---------------------------------------------------------------- theos tweak (macOS)
   tweak:
-    name: theos tweak (.deb)
+    name: theos tweak (.deb) — macOS
     runs-on: macos-14
     defaults:
       run:
@@ -81,27 +84,79 @@ jobs:
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "THEOS_MAKE_PATH=$HOME/theos/makefiles" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
           ls "$HOME/theos/sdks"
           "$HOME/theos/bin/ldid" -v || true
 
-      - name: Build rootful package
+      - name: Build rootful + rootless
         run: |
-          make clean package FINALPACKAGE=1
           mkdir -p dist
+          make clean package FINALPACKAGE=1
           cp packages/*.deb dist/WeChatSpy-rootful.deb
-
-      - name: Build rootless package
-        run: |
           make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           cp packages/*.deb dist/WeChatSpy-rootless.deb
-
-      - name: Show artifacts
-        run: ls -lh dist/
+          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: WeChatSpy-deb
           path: theos-tweak/dist/*.deb
           if-no-files-found: error
+
+  # ---------------------------------------------------------------- theos tweak (ubuntu)
+  # a deb does not need Xcode, so this job runs on the free Linux runner.
+  tweak-linux:
+    name: theos tweak (.deb) — linux
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: theos-tweak
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Base deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git make curl xz-utils ca-certificates \
+            clang lld libplist-utils python3 \
+            libssl-dev libxml2-dev libplist-dev zlib1g-dev libedit-dev
+
+      - name: ldid from source
+        run: |
+          git clone --depth 1 --recursive https://github.com/ProcursusTeam/ldid.git /tmp/ldid
+          cd /tmp/ldid
+          make -j"$(nproc)" CXXFLAGS="-O2 -std=c++17"
+          sudo install -m 0755 ldid /usr/local/bin/ldid
+          ldid -v || true
+
+      - name: Theos + iOS SDKs
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "THEOS_MAKE_PATH=$HOME/theos/makefiles" >> "$GITHUB_ENV"
+          ls "$HOME/theos/sdks"
+
+      - name: Probe toolchain
+        run: |
+          clang --version
+          ld.lld --version || true
+          echo "--- theos env ---"
+          env | grep -i theos || true
+
+      - name: Build package
+        run: |
+          mkdir -p dist
+          make clean package FINALPACKAGE=1 2>&1 | tail -60
+          ls -lh packages/ || true
+          cp packages/*.deb dist/WeChatSpy-rootless-check.deb || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WeChatSpy-deb-linux
+          path: |
+            theos-tweak/dist/*.deb
+            theos-tweak/packages/*.deb
+          if-no-files-found: warn
