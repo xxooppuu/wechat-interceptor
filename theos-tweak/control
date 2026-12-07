@@ -1,0 +1,9 @@
+Package: com.iriscode.wechatspy
+Name: WeChatSpy
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Intercepts every app-to-WeChat URL handoff at SpringBoard's LaunchServices layer, logs the full parameter payload, and optionally rewrites or drops it.
+Maintainer: iriscode
+Author: iriscode
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)

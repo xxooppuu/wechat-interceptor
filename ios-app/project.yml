@@ -1,0 +1,45 @@
+# XcodeGen spec 鈥?`xcodegen generate` produces WeChatSpy.xcodeproj
+name: WeChatSpy
+options:
+  bundleIdPrefix: com.tencent
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Automatic
+    # keep the keychain / app-group story simple: no entitlements file at all
+    CODE_SIGN_ENTITLEMENTS: ""
+
+targets:
+  WeChatSpy:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tencent.xin
+        PRODUCT_NAME: WeChatSpy
+        INFOPLIST_FILE: Sources/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging-Header.h
+        OTHER_LDFLAGS: "-ObjC"
+        # private LaunchServices symbols are resolved at runtime; nothing to link
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+# explicit scheme so `xcodebuild -scheme WeChatSpy` always resolves, in CI too
+schemes:
+  WeChatSpy:
+    build:
+      targets:
+        WeChatSpy: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+

@@ -1,0 +1,19 @@
+# build output
+ios-app/build/
+ios-app/Payload/
+ios-app/*.ipa
+theos-tweak/.theos/
+theos-tweak/packages/
+theos-tweak/dist/
+*.deb
+
+# xcode / macOS
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+
+# editors
+.vscode/
+.idea/
+*.swp
