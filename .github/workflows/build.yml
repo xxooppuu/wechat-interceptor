@@ -101,7 +101,7 @@ jobs:
             ( cd /tmp/ldid && make -j"$(sysctl -n hw.ncpu)" CXXFLAGS="-O2 -std=c++17" )
             sudo install -m 0755 /tmp/ldid/ldid /usr/local/bin/ldid
           fi
-          ldid -v | head -3
+          ldid 2>&1 | head -1 || true     # ldid prints usage and exits 1 with no args
 
       - name: Build rootful + rootless
         run: |
