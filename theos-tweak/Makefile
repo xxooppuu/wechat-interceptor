@@ -9,4 +9,9 @@ WeChatSpy_FILES = Tweak.x
 WeChatSpy_CFLAGS = -fobjc-arc -Wno-unused-function
 WeChatSpy_FRAMEWORKS = Foundation UIKit
 
+# Linux-hosted builds link Mach-O through lld; macOS uses the Xcode toolchain.
+ifeq ($(shell uname -s),Linux)
+WeChatSpy_LDFLAGS += -fuse-ld=lld
+endif
+
 include $(THEOS_MAKE_PATH)/tweak.mk
