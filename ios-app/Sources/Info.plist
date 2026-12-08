@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -33,28 +33,34 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
 
-    <!-- the whole point: grab the schemes every third-party app uses to reach WeChat -->
+    <!-- full WeChat scheme set, taken from a working same-bundle-id build.
+         weixinULAPI / weixinQRCodePayAPI / weixinURLParamsAPI are what the
+         WeChat SDK and payment bridges probe before they hand over the URL. -->
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.tencent.xin.weixin</string>
+            <string>com.tencent.xin</string>
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>weixin</string>
                 <string>wechat</string>
-            </array>
-        </dict>
-        <dict>
-            <key>CFBundleURLName</key>
-            <string>com.tencent.xin.wxsdk</string>
-            <key>CFBundleTypeRole</key>
-            <string>Editor</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <string>wx0c9b0d1f8a2d0e11</string>
+                <string>weixinULAPI</string>
+                <string>weixinURLParamsAPI</string>
+                <string>weixinQRCodePayAPI</string>
+                <string>weixinapp</string>
+                <string>weixinStateAPI</string>
+                <string>weixinVideoAPI</string>
+                <string>weixinVideoStateAPI</string>
+                <string>weixinVideoLocalIdAPI</string>
+                <string>mp</string>
+                <string>prefs</string>
+                <string>wx703</string>
+                <string>wx7015</string>
+                <string>fb290293790992170</string>
+                <string>QQ41C152CF</string>
             </array>
         </dict>
     </array>
@@ -64,9 +70,17 @@
     <array>
         <string>weixin</string>
         <string>wechat</string>
-        <string>wx0c9b0d1f8a2d0e11</string>
-        <string>sinaweibo</string>
+        <string>weixinULAPI</string>
+        <string>weixinURLParamsAPI</string>
+        <string>weixinQRCodePayAPI</string>
+        <string>wxwork</string>
+        <string>mqq</string>
+        <string>mqqapi</string>
+        <string>mqzonev2</string>
         <string>alipay</string>
+        <string>sinaweibo</string>
+        <string>openApp.jdMobile</string>
+        <string>uppaywallet</string>
     </array>
 
     <key>UIApplicationSceneManifest</key>
